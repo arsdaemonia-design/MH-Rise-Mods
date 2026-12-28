@@ -46,6 +46,12 @@ El instalador ya las pone. Conócelos y apóyalos en sus páginas.
 - [LumeniteFX](https://github.com/umar-afzaal/LumeniteFX) (Afzaal): Reflejos y luz indirecta para ReShade.
 - [qUINT](https://github.com/martymcmodding/qUINT) (Marty McFly): Sombras de contacto para ReShade.
 
+## Apoya a Skaso
+
+Si te gusta lo que hago, puedes invitarme un café. Es un apoyo voluntario a mi trabajo como creador: todo seguirá siendo gratis y no se paga por juegos, ports ni mods.
+
+**[Invítame un café en Ko-fi](https://ko-fi.com/I8J82DBPFP)**
+
 Lee los [permisos](PERMISOS.md) antes de reutilizar algo.
 
 ---
@@ -91,5 +97,11 @@ The installer already adds them.
 - [ReShade](https://github.com/crosire/reshade) (crosire): Image effects. The installer offers it as an option.
 - [LumeniteFX](https://github.com/umar-afzaal/LumeniteFX) (Afzaal): Reflections and indirect light for ReShade.
 - [qUINT](https://github.com/martymcmodding/qUINT) (Marty McFly): Contact shadows for ReShade.
+
+### Support Skaso
+
+If you like what I do, you can buy me a coffee. It is a voluntary way to support my work as a creator: everything stays free, and you are not paying for games, ports or mods.
+
+**[Buy me a coffee on Ko-fi](https://ko-fi.com/I8J82DBPFP)**
 
 See [permissions](PERMISOS.md) before reusing anything. Monster Hunter Rise © CAPCOM.
