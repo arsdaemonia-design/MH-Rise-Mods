@@ -1,0 +1,2 @@
+﻿Código del instalador (Inno Setup 6), para consulta.
+No compila solo: faltan los archivos de los mods y los de REFramework, que se descargan de sus páginas.
