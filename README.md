@@ -26,13 +26,20 @@ Sueltos necesitan [REFramework](https://github.com/praydog/REFramework); el HUD 
 
 ## Mods recomendados de otros autores
 
-Son de sus autores: conócelos y apóyalos en sus páginas. El instalador ya trae REFramework y REFramework-D2D (licencia MIT).
+Son de sus autores: conócelos y apóyalos en sus páginas. El instalador ya trae REFramework y REFramework-D2D (licencia MIT), y coloca los de Nexus Mods si ya los descargaste.
 
 - [REFramework](https://github.com/praydog/REFramework) (praydog): La base que hace funcionar todos estos mods.
 - [REFramework-D2D](https://github.com/cursey/reframework-d2d) (cursey): Permite dibujar el HUD y el radar.
 - [ReShade](https://github.com/crosire/reshade) (crosire): Efectos de imagen. El instalador lo ofrece como opción.
 - [LumeniteFX](https://github.com/umar-afzaal/LumeniteFX) (Afzaal): Reflejos y luz indirecta para ReShade.
 - [qUINT](https://github.com/martymcmodding/qUINT) (Marty McFly): Sombras de contacto para ReShade.
+- [4K HUD](https://www.nexusmods.com/monsterhunterrise/mods/299) (Chalk): La interfaz del juego en alta resolución.
+- [Weakness and Status Icons](https://www.nexusmods.com/monsterhunterrise/mods/155) (Keegars): Debilidades y estados en los iconos de los monstruos.
+- [Feminine Hunter Animations](https://www.nexusmods.com/monsterhunterrise/mods/892): Otras animaciones para la cazadora.
+- [Disabled LUT](https://www.nexusmods.com/monsterhunterrise/mods/31): Quita el filtro de color del juego.
+- [RiseTweaks](https://www.nexusmods.com/monsterhunterrise/mods/37): Quita el límite de FPS en las cinemáticas.
+- [Infinite Consumables](https://www.nexusmods.com/monsterhunterrise/mods/97): Objetos que no se gastan.
+- [Cinematic Ascent](https://www.nexusmods.com/monsterhunterrise/mods/1168): Un ajuste de ReShade más cinematográfico.
 
 Lee los [permisos](PERMISOS.md) antes de reutilizar algo.
 
@@ -59,5 +66,12 @@ On their own they need [REFramework](https://github.com/praydog/REFramework); th
 - [ReShade](https://github.com/crosire/reshade) (crosire): Image effects. The installer offers it as an option.
 - [LumeniteFX](https://github.com/umar-afzaal/LumeniteFX) (Afzaal): Reflections and indirect light for ReShade.
 - [qUINT](https://github.com/martymcmodding/qUINT) (Marty McFly): Contact shadows for ReShade.
+- [4K HUD](https://www.nexusmods.com/monsterhunterrise/mods/299) (Chalk): The game interface in high resolution.
+- [Weakness and Status Icons](https://www.nexusmods.com/monsterhunterrise/mods/155) (Keegars): Weaknesses and status on the monster icons.
+- [Feminine Hunter Animations](https://www.nexusmods.com/monsterhunterrise/mods/892): Different animations for the female hunter.
+- [Disabled LUT](https://www.nexusmods.com/monsterhunterrise/mods/31): Removes the game color filter.
+- [RiseTweaks](https://www.nexusmods.com/monsterhunterrise/mods/37): Removes the FPS limit in cutscenes.
+- [Infinite Consumables](https://www.nexusmods.com/monsterhunterrise/mods/97): Items that never run out.
+- [Cinematic Ascent](https://www.nexusmods.com/monsterhunterrise/mods/1168): A more cinematic ReShade preset.
 
 See [permissions](PERMISOS.md) before reusing anything. Monster Hunter Rise © CAPCOM.
