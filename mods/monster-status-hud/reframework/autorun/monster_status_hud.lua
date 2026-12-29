@@ -11,7 +11,7 @@ local cfg = {
     show_percent = true, show_states = true,
     meter = true, meter_x = 0.83, meter_y = 0.40, meter_scale = 1.0, meter_dps = true, meter_pets = true, meter_hide_names = false,
     near = 40, show_others = true, show_numbers = true, show_icons = true, show_names = true,
-    show_hp = true, show_parts = true, show_unbroken = true, show_buildup = true,
+    show_hp = true, show_parts = true, show_unbroken = true, show_unnamed = false, hit_flash = true, show_buildup = true,
     damage = true, damage_pets = true, damage_scale = 1.0, damage_time = 1.2, damage_big = 150,
     part_names = {},
 }
@@ -60,6 +60,8 @@ local EN = {
     ["Acumulacion de estados"] = "Status buildup",
     ["Partes"] = "Parts",
     ["Mostrar tambien partes sin romper"] = "Also show unbroken parts",
+    ["Destello en la vida al golpear"] = "Flash health on hit",
+    ["Mostrar partes sin nombre"] = "Show unnamed parts",
     ["Usar iconos"] = "Use icons",
     ["Nombre bajo cada icono"] = "Name under each icon",
     ["Otros monstruos cercanos"] = "Other nearby monsters",
@@ -317,6 +319,7 @@ end
 -- caminar entre zonas no baje el DPS de nadie.
 local meter = { players = {}, total = 0, time = 0, last = nil, hide_at = nil }
 local PAUSE = 8
+local in_quest, left_at = nil, -100   -- nil: aun no se sabe (scripts recargados)
 local function meter_reset() meter = { players = {}, total = 0, time = 0, last = nil, hide_at = nil } end
 
 local player_names, names_time = {}, -100
@@ -339,6 +342,8 @@ end
 local function meter_hit(info, my_id, kind, pet)
     local total = info:call("get_TotalDamage") or 0
     if total <= 0 then return end
+    -- Golpes que llegan tarde, ya fuera de la mision.
+    if in_quest == false and os.clock() - left_at < 10 then return end
     local id = info:call("get_AttackerID")
     if info:call("get_IsMarionetteAttack") then id = -1
     elseif pet and not cfg.meter_pets then return
@@ -347,21 +352,24 @@ local function meter_hit(info, my_id, kind, pet)
     guard("nombres", read_player_names, my_id)
     local now = os.clock()
     if meter.last then meter.time = meter.time + math.min(now - meter.last, PAUSE) end
-    meter.last, meter.hide_at = now, nil
+    -- Fuera de mision (entrenamiento) se oculta sola al dejar de pegar.
+    meter.last, meter.hide_at = now, in_quest == false and now + 10 or nil
     local p = meter.players[id]
     if not p then p = { id = id, damage = 0, from = meter.time } meter.players[id] = p end
     p.damage, p.me = p.damage + total, id == my_id
     meter.total = meter.total + total
 end
 
--- 2 = en mision. Al empezar otra se borra; al terminar se queda un rato a la vista.
+-- 2 = en mision. Se borra al empezar otra y tambien al salir.
 local quest = sdk.find_type_definition("snow.QuestManager")
 local on_status = quest and quest:get_method("onChangedGameStatus")
 if on_status then
     sdk.hook(on_status, function(args)
         guard("mision", function()
             local status = sdk.to_int64(args[3]) & 0xFFFFFFFF
-            if status == 2 then meter_reset() names_time = -100 elseif meter.total > 0 then meter.hide_at = os.clock() + 45 end
+            meter_reset()
+            in_quest = status == 2
+            if in_quest then names_time = -100 else left_at = os.clock() end
         end)
     end, function(retval) return retval end)
 end
@@ -576,7 +584,7 @@ local function draw_icons(font, parts, x, y, width, unit)
         d2d.image(p.done and p.image or p.image_off, ix, y, size, size)
         if p.done then
             -- Destello breve al romperse.
-            local since = os.clock() - (break_times[p.key] or -math.huge)
+            local since = os.clock() - p.broke_at
             if since < 2 then
                 d2d.circle(cx + w / 2, y + size / 2, size * (0.5 + 0.2 * since), 3 * unit, with_alpha(p.color, 1 - since / 2))
             end
@@ -605,10 +613,26 @@ local function trail_ratio(address, ratio)
         t = { value = ratio, target = ratio, hold = 0, seen = now }
         trails[address] = t
     end
-    if ratio < t.target then t.hold = now + 0.5 end
+    if ratio < t.target then
+        -- Con golpes seguidos la franja no espera mas de 1.5 s para empezar a bajar.
+        if t.value <= t.target then t.first = now end
+        t.hold = math.min(now + 0.5, (t.first or now) + 1.5)
+    end
     if now > t.hold then t.value = math.max(ratio, t.value - (now - t.seen) * 0.25) end
     t.target, t.seen = ratio, now
     return t.value
+end
+
+-- Destello de un golpe propio: 1 al pegar y 0 poco despues.
+local FLASH = 0.45
+local function hit_glow(address)
+    if not cfg.hit_flash or last_hit.address ~= address then return 0 end
+    local left = 1 - (os.clock() - last_hit.time) / FLASH
+    return left > 0 and left < 1.01 and left * left or 0
+end
+local function mix(a, b, k)
+    local function c(shift) local p, q = (a >> shift) & 255, (b >> shift) & 255 return math.floor(p + (q - p) * k) << shift end
+    return 0xFF000000 | c(16) | c(8) | c(0)
 end
 
 -- Un arco de 360 grados exactos no se dibuja, por eso el limite.
@@ -623,9 +647,20 @@ local function medallion(cx, cy, radius, address, m)
     local inner = radius - thick
     d2d.fill_circle(cx, cy, radius + thick * 0.35, 0xB0080C0A)
     arc(cx, cy, radius, inner, 0, 1, 0xFF33413B)
-    arc(cx, cy, radius, inner, ratio, trail_ratio(address, ratio), 0xFFF2E3B8)
+    local trail, glow = trail_ratio(address, ratio), hit_glow(address)
+    arc(cx, cy, radius, inner, ratio, trail, mix(0xFFD9B45A, 0xFFFFFFFF, glow))
     local color = m.capturable and with_alpha(0xFFC83D, 0.6 + 0.4 * pulse(5)) or 0xFFE2574A
     arc(cx, cy, radius, inner, 0, ratio, color)
+    if glow > 0 then
+        -- Halo sobre la vida perdida y filo brillante donde quedo la vida.
+        local to = math.min(1, math.max(trail, ratio + 0.012))
+        for i = 3, 1, -1 do
+            local grow = thick * 0.28 * i
+            arc(cx, cy, radius + grow, inner - grow, math.max(0, ratio - 0.004 * i), math.min(1, to + 0.004 * i), with_alpha(0xFFD27A, 0.22 * glow))
+        end
+        arc(cx, cy, radius, inner, 0, ratio, with_alpha(0xFFFFFF, 0.28 * glow))
+        arc(cx, cy, radius + thick * 0.3, inner - thick * 0.3, math.max(0, ratio - 0.005), math.min(1, ratio + 0.005), with_alpha(0xFFFFFF, glow))
+    end
     if m.capture_hp and m.capture_hp > 0 and not m.capturable then
         local mark = m.capture_hp / m.max_hp
         arc(cx, cy, radius + thick * 0.3, inner - thick * 0.3, mark - 0.006, mark + 0.006, 0xFFFFC83D)
@@ -655,30 +690,55 @@ local function draw_states(font, x, y, width, unit)
     return draw_badges(font, states, x, y, width, unit)
 end
 
-local function draw_parts(font, x, y, width, unit)
-    local m, t, target = view, L(), targets[1]
-    local parts, icons = {}, {}
+-- El juego divide algunas partes en varios trozos internos. Los que comparten nombre
+-- se juntan en uno solo con su cuenta, y los que no tienen nombre se omiten.
+local function grouped_parts(m, target)
+    local list, by_name = {}, {}
+    local named = game_names[m.id] and next(game_names[m.id]) ~= nil
+    local custom = cfg.part_names[tostring(m.id)] or {}
     for _, p in ipairs(m.parts) do
-        local name, mark, done = part_name(m.id, p.index), p.index == m.last_part, p.severed or p.broken
-        local image, image_off
-        if cfg.show_icons then image, image_off = icon_for(name) end
-        local levels = p.max_level > 1 and string.format("%d/%d", p.level, p.max_level) or nil
-        local color = p.severed and 0xFFFF7A5C or (p.broken and 0xFFFFA94D or 0xFFB4BDB8)
-        local key = target.address .. "_" .. p.index
+        local done, key = p.severed or p.broken, target.address .. "_" .. p.index
         if not done then break_times[key] = false
         elseif break_times[key] == false then break_times[key] = os.clock() end
-        if image and image_off then
-            icons[#icons + 1] = { name = name, image = image, image_off = image_off, done = done, color = color, mark = mark,
-                levels = not done and levels or nil, progress = math.max(0, math.min(1, 1 - p.ratio)), key = key }
-        elseif done then
-            parts[#parts + 1] = { text = name .. " " .. (p.severed and t.severed or t.broken), color = color, mark = mark }
-        elseif cfg.show_unbroken then
-            -- La etiqueta se va llenando hasta que la parte se rompe.
-            parts[#parts + 1] = { text = levels and name .. " " .. levels or name, color = color, ratio = 1 - p.ratio, mark = mark }
+        local own = custom[tostring(p.index)]
+        if cfg.show_unnamed or not named or game_names[m.id][p.index] or (own and own ~= "") then
+            local name = part_name(m.id, p.index)
+            local g = by_name[name]
+            if not g then
+                g = { name = name, count = 0, done = 0, ratio = 1, broke_at = -math.huge }
+                by_name[name], list[#list + 1] = g, g
+            end
+            g.count, g.level, g.max_level = g.count + 1, p.level, p.max_level
+            if done then g.done = g.done + 1 else g.ratio = math.min(g.ratio, p.ratio) end
+            g.severed, g.mark = g.severed or p.severed, g.mark or p.index == m.last_part
+            g.broke_at = math.max(g.broke_at, break_times[key] or -math.huge)
         end
     end
-    if not cfg.show_unbroken then
-        for k = #icons, 1, -1 do if not icons[k].done then table.remove(icons, k) end end
+    return list
+end
+
+local function draw_parts(font, x, y, width, unit)
+    local t = L()
+    local parts, icons = {}, {}
+    for _, g in ipairs(grouped_parts(view, targets[1])) do
+        local name, done = g.name, g.done > 0
+        local image, image_off
+        if cfg.show_icons then image, image_off = icon_for(name) end
+        local levels
+        if g.count > 1 then levels = done and not g.severed and g.done < g.count and string.format("%d/%d", g.done, g.count) or nil
+        elseif not done and g.max_level > 1 then levels = string.format("%d/%d", g.level, g.max_level) end
+        local color = g.severed and 0xFFFF7A5C or (done and 0xFFFFA94D or 0xFFB4BDB8)
+        if image and image_off then
+            if done or cfg.show_unbroken then
+                icons[#icons + 1] = { name = name, image = image, image_off = image_off, done = done, color = color, mark = g.mark,
+                    levels = levels, progress = math.max(0, math.min(1, 1 - g.ratio)), broke_at = g.broke_at }
+            end
+        elseif done then
+            parts[#parts + 1] = { text = name .. " " .. (g.severed and t.severed or t.broken) .. (levels and " " .. levels or ""), color = color, mark = g.mark }
+        elseif cfg.show_unbroken then
+            -- La etiqueta se va llenando hasta que la parte se rompe.
+            parts[#parts + 1] = { text = levels and name .. " " .. levels or name, color = color, ratio = 1 - g.ratio, mark = g.mark }
+        end
     end
     y = draw_icons(font_for(12 * unit), icons, x, y, width, unit)
     return draw_badges(font, parts, x, y, width, unit)
@@ -772,9 +832,19 @@ local function draw_boss_style(sw, sh)
         d2d.fill_rect(x - edge * 2, y - edge * 2, width + edge * 4, height + edge * 4, 0xC0000000)
         d2d.fill_rect(x, y, width, height, 0xFF1E1210)
         local trail = math.max(ratio, math.min(1, trail_ratio(target.address, ratio)))
-        d2d.fill_rect(x + width * ratio, y, width * (trail - ratio), height, 0xFFD9B45A)
+        local glow = hit_glow(target.address)
+        d2d.fill_rect(x + width * ratio, y, width * (trail - ratio), height, mix(0xFFD9B45A, 0xFFFFFFFF, glow))
         d2d.fill_rect(x, y, width * ratio, height, m.capturable and with_alpha(0xE0A030, 0.65 + 0.35 * pulse(5)) or 0xFF9E1B1B)
         d2d.fill_rect(x, y, width * ratio, height * 0.35, 0x30FFFFFF)
+        if glow > 0 then
+            local from, size = x + width * ratio, math.max(width * (trail - ratio), 4 * unit)
+            for i = 4, 1, -1 do
+                local grow = 2.2 * unit * i
+                d2d.fill_rounded_rect(from - grow, y - grow, size + grow * 2, height + grow * 2, grow, grow, with_alpha(0xFFD27A, 0.17 * glow))
+            end
+            d2d.fill_rect(x, y, width * ratio, height, with_alpha(0xFFFFFF, 0.22 * glow))
+            d2d.fill_rect(from - 1.5 * unit, y - 3 * unit, 3 * unit, height + 6 * unit, with_alpha(0xFFFFFF, glow))
+        end
         if m.capture_hp and m.capture_hp > 0 and not m.capturable then
             d2d.fill_rect(x + width * m.capture_hp / m.max_hp - edge, y - edge * 2, edge * 2, height + edge * 4, 0xFFFFC83D)
         end
@@ -950,6 +1020,8 @@ re.on_draw_ui(function()
         check("Acumulacion de estados", "show_buildup")
         check("Partes", "show_parts")
         check("Mostrar tambien partes sin romper", "show_unbroken")
+        check("Mostrar partes sin nombre", "show_unnamed")
+        check("Destello en la vida al golpear", "hit_flash")
         check("Usar iconos", "show_icons")
         check("Nombre bajo cada icono", "show_names")
         check("Otros monstruos cercanos", "show_others")

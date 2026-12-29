@@ -9,6 +9,7 @@ QUÉ HACE
 - Dos estilos: medallón o barra de jefe.
 - Punto de captura, furia, cansancio y estados con iconos.
 - Partes rotas o cortadas, con icono.
+- Destello en la vida cuando pegas tú. Se puede apagar.
 - Números de daño al golpear.
 - Tabla con el daño, porcentaje y DPS de cada jugador. Solo la ves tú y puede ocultar los nombres.
 - Elige qué se ve y mueve cada recuadro con el ratón.
@@ -61,6 +62,7 @@ FEATURES
 - Two styles: medallion or boss bar.
 - Capture point, rage, exhaustion and status effects with icons.
 - Broken or severed parts, with icons.
+- Health flashes when you land a hit. Can be turned off.
 - Damage numbers on hit.
 - Table with damage, share and DPS per player. Only you see it, and it can hide names.
 - Choose what is shown and drag each box with the mouse.
