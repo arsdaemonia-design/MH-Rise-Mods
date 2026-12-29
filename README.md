@@ -1,5 +1,7 @@
 # Mods para Monster Hunter Rise
 
+[![Descargas](https://img.shields.io/github/downloads/arsdaemonia-design/MH-Rise-Mods/total?label=descargas&color=d847ee&labelColor=0b0f17)](https://github.com/arsdaemonia-design/MH-Rise-Mods/releases)
+
 ![Rajang Furioso con heridas](docs/img/rajang-mano.jpg)
 
 **[Ver el sitio](https://arsdaemonia-design.github.io/MH-Rise-Mods/)** · **[Descargar el instalador](https://github.com/arsdaemonia-design/MH-Rise-Mods/releases/download/v1.8/Instalar-Pack-de-Mods.exe)** · [English](#english)
